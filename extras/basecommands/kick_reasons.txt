@@ -1,0 +1,7 @@
+// addons/sourcemod/configs/kick_reasons.txt — reasons in the admin-menu kick (patched basecommands).
+// One per line. "text|shown" kicks with "text" and shows "shown" in the menu. No file = built-in list below.
+Лаги
+AFK
+Запрещенный спрей
+Долгое нахождение в наблюдателях
+Кикнут администратором|Другая причина (после кика напишите причину в чате на сайте)

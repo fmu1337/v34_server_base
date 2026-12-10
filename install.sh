@@ -15,7 +15,7 @@ SM_PINNED=0              # ours: 1 = skip the line pointer, pinned tags only
 METAMOD="default"        # ours: default | legacy (lines with a legacy Metamod build)
 PATCHES="bufferfix,steamclient,hidecmds"
 VALVE_RC="auto"          # auto | stock | debian9 | minimal
-PLUGINS="smac,protectcmds"
+PLUGINS="smac,protectcmds,basecommands"
 SMAC_MODE="auto"         # auto | compile | prebuilt
 INSTALL_DEPS=0
 SMOKE=0
@@ -26,7 +26,7 @@ RCON_PASSWORD=""
 FORCE=0
 
 ALL_PATCHES="bufferfix steamclient steamdeny lanfix hidecmds logonmsg staticprop botbuyzone"
-ALL_PLUGINS="smac protectcmds"
+ALL_PLUGINS="smac protectcmds basecommands"
 
 usage() {
   cat <<EOF
@@ -71,9 +71,11 @@ SourceMod + Metamod:
                         plugins still load through its legacy bridge)
 
 Plugins:
-  --plugins LIST        smac,protectcmds | all | none (default: smac,protectcmds)
+  --plugins LIST        smac,protectcmds,basecommands | all | none (default: all three)
                         protectcmds: ProtectCMDS extension (fmu1337 fork of WeSTManCoder's)
                         (client command flood/exploit filter)
+                        basecommands: stock plugin rebuilt without sm_execcfg,
+                        admin-menu kick asks for a reason
   --smac-mode MODE      auto (compile, fall back to prebuilt) | compile | prebuilt
 
 Other:
@@ -545,6 +547,38 @@ install_status_ping() {
   fi
 }
 
+# Stock basecommands rebuilt from the installed SourceMod's own sources, see extras/basecommands.
+# Any failure leaves the stock plugin in place.
+BASECOMMANDS_DONE=0
+install_basecommands() {
+  local sm="${DIR}/cstrike/addons/sourcemod" src="${ROOT}/extras/basecommands"
+  [[ -d "${sm}" ]] || { warn "basecommands needs SourceMod; skipped"; return 0; }
+  log "basecommands (no sm_execcfg, kick reasons)"
+  # oldspcomp (SourcePawn 1, shipped with SM 1.13) rounds like the older compilers
+  local comp="${sm}/scripting/oldspcomp"
+  [[ -f "${comp}" ]] || comp="${sm}/scripting/spcomp"
+  chmod +x "${comp}" 2>/dev/null || true
+  local tmp logf="${CACHE_DIR}/basecommands-compile.log"
+  tmp="$(mktemp -d)"
+  if python3 -I "${src}/patch.py" "${sm}/scripting" "${tmp}/src" >"${logf}" 2>&1 &&
+     (cd "${tmp}/src" && "${comp}" basecommands.sp -o"${tmp}/basecommands.smx" -i"${sm}/scripting/include") >>"${logf}" 2>&1 &&
+     [[ -s "${tmp}/basecommands.smx" ]]; then
+    mkdir -p "${sm}/plugins/disabled"
+    # keep the stock build once; a re-run must not overwrite it with the patched one
+    [[ -f "${sm}/plugins/basecommands.smx" && ! -f "${sm}/plugins/disabled/basecommands.smx.stock" ]] &&
+      cp "${sm}/plugins/basecommands.smx" "${sm}/plugins/disabled/basecommands.smx.stock"
+    install -m 644 "${tmp}/basecommands.smx" "${sm}/plugins/basecommands.smx"
+    # keep a list the admin already edited
+    [[ -f "${sm}/configs/kick_reasons.txt" ]] || cp "${src}/kick_reasons.txt" "${sm}/configs/"
+    BASECOMMANDS_DONE=1
+    echo "    built with ${comp##*/}"
+  else
+    warn "patched basecommands not built, stock plugin kept (log: ${logf})"
+    cat "${logf}" >&2
+  fi
+  rm -rf "${tmp}"
+}
+
 write_configs() {
   local cfg="${DIR}/cstrike/cfg/server.cfg"
   mkdir -p "${DIR}/cstrike/cfg"
@@ -612,7 +646,12 @@ smoke() {
       hotfix+=(--expect-console "Parsed custom gamedata override file: ${path#addons/sourcemod/gamedata/}")
     done < <(manifest_hotfixes "${SM_LINE}")
   fi
+  local basecmds=()
+  if has_item "${PLUGINS}" basecommands && [[ "${SM_SOURCE}" == ours || "${BASECOMMANDS_DONE}" == 1 ]]; then
+    basecmds=(--expect-plugin "no execcfg")
+  fi
   python3 -I "${ROOT}/lib/smoke.py" "${DIR}" \
+    ${basecmds[@]+"${basecmds[@]}"} \
     --sm "${SM_SOURCE}" ${meta[@]+"${meta[@]}"} ${hotfix[@]+"${hotfix[@]}"} \
     $(has_item "${PLUGINS}" smac && echo --expect-plugin smac) \
     $(has_item "${PLUGINS}" protectcmds && echo --expect-ext ProtectCMDS) \
@@ -635,7 +674,7 @@ interactive() {
   fi
   PATCHES="$(ask "Patches (bufferfix,steamclient,steamdeny,lanfix,hidecmds,logonmsg,staticprop,botbuyzone | all | none)" "${PATCHES}")"
   VALVE_RC="$(ask "valve.rc: auto | stock | debian9 | minimal" "${VALVE_RC}")"
-  PLUGINS="$(ask "Plugins (smac,protectcmds | none)" "${PLUGINS}")"
+  PLUGINS="$(ask "Plugins (smac,protectcmds,basecommands | none)" "${PLUGINS}")"
   [[ "$(ask "Run smoke test after install? (y/n)" n)" == y ]] && SMOKE=1
   return 0
 }
@@ -711,6 +750,7 @@ install_valve_rc
 install_sourcemod
 has_item "${PLUGINS}" smac && install_smac
 has_item "${PLUGINS}" protectcmds && install_protectcmds
+has_item "${PLUGINS}" basecommands && install_basecommands
 want_status_ping && install_status_ping
 write_configs
 write_state
