@@ -1,7 +1,7 @@
 # v34_server_base
 
 Установщик сервера **CS:S v34** под Linux одной командой: файлы сервера, бинарные патчи
-движка, Metamod + SourceMod, SMAC и ProtectCMDS.
+движка, Metamod + SourceMod, SMAC, ProtectCMDS и патченный `basecommands`.
 
 ## Как пользоваться
 
@@ -29,7 +29,7 @@ sudo ./install.sh --deps-only        # 32-bit библиотеки, один р�
 | Файлы сервера | релиз [`server-css34-4044`](https://github.com/fmu1337/v34_server_base/releases/tag/server-css34-4044) (копия rom4s) | `--server-source auto\|mirror\|rom4s\|skip` |
 | Патчи | `bufferfix,steamclient,hidecmds` | `--patch LIST\|all\|none` — [docs/PATCHES.md](docs/PATCHES.md) |
 | Metamod + SourceMod | [`sourcemod-css34`](https://github.com/fmu1337/sourcemod-css34), `sm13-latest` | `--sm ours\|rom4s\|myarena\|none`, `--sm-line …` — [docs/SOURCEMOD.md](docs/SOURCEMOD.md) |
-| Плагины | [SMAC](https://github.com/fmu1337/smac_v34) + [ProtectCMDS](https://github.com/fmu1337/ProtectCMDS) | `--plugins smac,protectcmds\|none` — [docs/PROTECTCMDS.md](docs/PROTECTCMDS.md) |
+| Плагины | [SMAC](https://github.com/fmu1337/smac_v34) + [ProtectCMDS](https://github.com/fmu1337/ProtectCMDS) + `basecommands` без `sm_execcfg` | `--plugins smac,protectcmds,basecommands\|none` — [docs/PROTECTCMDS.md](docs/PROTECTCMDS.md), [docs/SOURCEMOD.md](docs/SOURCEMOD.md) |
 
 Патчи: `bufferfix` (зависания на новой glibc), `steamclient`, `steamdeny`, `lanfix`,
 `hidecmds` (клиенты не могут вызвать `status`/`ping`), `logonmsg`, `staticprop`, `botbuyzone`

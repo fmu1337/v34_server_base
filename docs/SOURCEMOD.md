@@ -72,3 +72,16 @@ workflow `protectcmds`) и лежит в релизе
 `protectcmds.ini` (апдейтер выключен, `osfix` выключен при `bufferfix`), `blockcmds.txt`;
 клиентские `status`/`ping` — плагин `status_ping.smx` (см. PROTECTCMDS.md, «status / ping»).
 Подробно — [docs/PROTECTCMDS.md](PROTECTCMDS.md).
+
+## basecommands
+
+Штатный `basecommands` собирается заново из исходников установленной SM (`extras/basecommands`):
+
+- нет команды `sm_execcfg` и её пункта в админ-меню;
+- кик из админ-меню спрашивает причину. Список — `configs/kick_reasons.txt` (установщик кладёт
+  пример, свой файл не перезаписывает), без файла — встроенный.
+
+Компилятор — `scripting/oldspcomp`, если он есть в пакете, иначе `spcomp`. Штатный `.smx`
+остаётся в `plugins/disabled/basecommands.smx.stock`. Если штатный код изменился или сборка не
+удалась, остаётся штатный плагин, а установщик пишет предупреждение (лог —
+`basecommands-compile.log` в кеше). Отключить: `--plugins smac,protectcmds`.
